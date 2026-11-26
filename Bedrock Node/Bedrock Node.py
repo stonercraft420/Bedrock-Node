@@ -1553,6 +1553,7 @@ def backup_world():
 
   custom_backup_path = custom_backup_path.strip('"\'')
 
+  load_dotenv(env_path, override=True)
   try:
       max_backups_limit = int(os.getenv("MAX_BACKUPS", "5"))
   except ValueError:
@@ -1594,6 +1595,10 @@ def backup_world():
     print(f">> Backup failed: 'worlds' folder not found at {world_path}")
 
 
+def remove_readonly(func, path, excinfo):
+  os.chmod(path, stat.S_IWRITE)
+  func(path)
+
 def cleanup_old_backups(backup_dir, max_backups=1):
   try:
     backups = []
@@ -1607,7 +1612,7 @@ def cleanup_old_backups(backup_dir, max_backups=1):
 
     while len(backups) > max_backups:
       oldest_path, _, oldest_name = backups.pop(0)
-      shutil.rmtree(oldest_path)
+      shutil.rmtree(oldest_path, onerror=remove_readonly)
       print(f">> Purged excess backup: {oldest_name} (Exceeded max limit of {max_backups})")
   except Exception as e:
     print(f">> Error cleaning up old backups: {e}")
